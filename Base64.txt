@@ -1,6 +1,6 @@
 https://raw.githubusercontent.com/Pawdroid/Free-servers/refs/heads/main/sub
 https://raw.githubusercontent.com/acymz/AutoVPN/refs/heads/main/data/V2.txt
-# https://raw.githubusercontent.com/acymz/AutoVPN/refs/heads/main/data/V2.txt
+https://raw.githubusercontent.com/acymz/AutoVPN/refs/heads/main/data/V2.txt
 
 
 
