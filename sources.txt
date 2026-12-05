@@ -1,11 +1,9 @@
-https://warp-gen.cyb-portal.org/CP-001
 https://warp-gen.cyb-portal.org/CP-005
 https://warp-gen.cyb-portal.org/CP-006
 https://warp-gen.cyb-portal.org/CP-007
 https://warp-gen.cyb-portal.org/CP-008
 https://warp-gen.cyb-portal.org/CP-009
 https://warp-gen.cyb-portal.org/CP-012
-https://warp-gen.cyb-portal.org/CP-013
 https://warp-gen.cyb-portal.org/CP-015
 https://warp-gen.cyb-portal.org/CP-016
 https://warp-gen.cyb-portal.org/CP-017
