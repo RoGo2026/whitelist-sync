@@ -40,9 +40,11 @@ jobs:
               url=$(echo "$url" | xargs)
               if [[ -n "$url" ]]; then
                 filename="raw_$(date +%s%N)_$RANDOM.tmp"
-                if curl -L -f --fail-early -o "./downloads/$filename" "$url"; then
-                  grep -v '^[[:space:]]*#' "./downloads/$filename" | sed '/^$/d' >> mobile-whitelist-1.txt
-                  echo "Добавлено из URL: $url"
+                if curl -sS -L -f --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 180 \
+                     -o "./downloads/$filename" "$url"; then
+                  n=$(grep -c '://' "./downloads/$filename" || true)
+                  grep -v '^[[:space:]]*#' "./downloads/$filename" | sed 's/\r$//' | sed '/^[[:space:]]*$/d' >> mobile-whitelist-1.txt
+                  echo "Добавлено из URL: $url ($n конфигов)"
                 else
                   echo "Ошибка скачивания: $url" >&2
                 fi
@@ -52,9 +54,9 @@ jobs:
 
           # 2. Добавление готовых ключей из локального файла VPN-Vless.txt
           if [ -f VPN-Vless.txt ]; then
-            echo "Добавление готовых ключей из VPN-Vless.txt..."
-            grep -v '^[[:space:]]*#' VPN-Vless.txt | sed '/^$/d' >> mobile-whitelist-1.txt
-            echo "Локальные ключи из VPN-Vless.txt добавлены."
+            n=$(grep -c '://' VPN-Vless.txt || true)
+            grep -v '^[[:space:]]*#' VPN-Vless.txt | sed 's/\r$//' | sed '/^[[:space:]]*$/d' >> mobile-whitelist-1.txt
+            echo "Локальные ключи из VPN-Vless.txt добавлены ($n конфигов)."
           else
             echo "Файл VPN-Vless.txt не найден, пропускаем."
           fi
@@ -68,9 +70,18 @@ jobs:
               if [[ -n "$base64_url" ]]; then
                 b64_filename="b64_$(date +%s%N)_$RANDOM.tmp"
                 echo "Скачивание Base64: $base64_url"
-                if curl -L -f --fail-early --user-agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" -o "./downloads/$b64_filename" "$base64_url"; then
-                  base64 --decode "./downloads/$b64_filename" 2>/dev/null | grep -v '^[[:space:]]*#' | sed '/^$/d' >> mobile-whitelist-1.txt
-                  echo "Base64 успешно декодирован: $base64_url"
+                if curl -sS -L -f --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 180 \
+                     --user-agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" \
+                     -o "./downloads/$b64_filename" "$base64_url"; then
+                  # Источник может быть как Base64, так и обычным текстом: проверяем, что декодирование даёт ссылки
+                  if base64 -d "./downloads/$b64_filename" 2>/dev/null | grep -q '://'; then
+                    base64 -d "./downloads/$b64_filename" 2>/dev/null | grep -v '^[[:space:]]*#' | sed 's/\r$//' | sed '/^[[:space:]]*$/d' >> mobile-whitelist-1.txt
+                    echo "Base64 успешно декодирован: $base64_url"
+                  else
+                    n=$(grep -c '://' "./downloads/$b64_filename" || true)
+                    grep -v '^[[:space:]]*#' "./downloads/$b64_filename" | sed 's/\r$//' | sed '/^[[:space:]]*$/d' >> mobile-whitelist-1.txt
+                    echo "Источник не в Base64, добавлен как текст: $base64_url ($n конфигов)"
+                  fi
                 else
                   echo "Ошибка скачивания Base64: $base64_url" >&2
                 fi
@@ -79,8 +90,26 @@ jobs:
             done < Base64.txt
           fi
 
-          # Финальная очистка итогового файла
-          sed -i '/^$/d' mobile-whitelist-1.txt
+          # Дедупликация: одна и та же конфигурация встречается в нескольких источниках
+          awk 'NF && $0 !~ /^[[:space:]]*#/ && !seen[$0]++' mobile-whitelist-1.txt > mobile-whitelist-1.dedup
+          mv mobile-whitelist-1.dedup mobile-whitelist-1.txt
+
+          total=$(wc -l < mobile-whitelist-1.txt)
+          echo "Уникальных конфигов после дедупликации: $total"
+          {
+            echo "### Сбор источников"
+            echo ""
+            echo "Уникальных конфигов: **$total**"
+            echo ""
+            echo "| Протокол | Кол-во |"
+            echo "|---|---|"
+            for p in vless vmess trojan ss ssr hysteria2 hy2 tuic; do
+              c=$(grep -ci "^$p://" mobile-whitelist-1.txt || true)
+              if [ "${c:-0}" -gt 0 ]; then
+                echo "| $p | $c |"
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Сохранить собранный файл для проверки
         uses: actions/upload-artifact@v7
@@ -110,8 +139,26 @@ jobs:
           sudo mv xray /usr/local/bin/
           echo "Xray-core установлен: $(xray version | head -n 1)"
 
-      - name: Запустить проверку ссылок через Xray-core
+      - name: Запустить проверку ссылок
         run: python3 check_links.py
+
+      - name: Проверить результат перед публикацией
+        run: |
+          if [ ! -s working_whitelist.txt ]; then
+            echo "ОШИБКА: 0 рабочих прокси — публикация отменена, старый файл не трогаем" >&2
+            exit 1
+          fi
+          awk 'NF && $0 !~ /^[[:space:]]*#/ && !seen[$0]++' working_whitelist.txt > working_whitelist.dedup
+          mv working_whitelist.dedup working_whitelist.txt
+          echo "Рабочих уникальных конфигов: $(wc -l < working_whitelist.txt)"
+          if [ -f check-report.txt ]; then
+            {
+              echo "### Проверка"
+              echo '```'
+              cat check-report.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # ОСНОВНОЙ получатель: Мос.Хаб (hub.mos.ru) — гит-платформа на домене mos.ru
       - name: Обновить файл на Мос.Хаб (только рабочие ссылки)
@@ -174,12 +221,12 @@ jobs:
             exit 1
           fi
 
-          # Если скрипт проверки выдал результат, берем его, иначе берем общий список
-          if [ -f working_whitelist.txt ]; then
-            cp -f working_whitelist.txt ./repo-mh/mobile-whitelist-1.txt
-          else
-            cp -f mobile-whitelist-1.txt ./repo-mh/mobile-whitelist-1.txt
+          # Публикуем ТОЛЬКО проверенный список; непроверенный fallback запрещён
+          if [ ! -s working_whitelist.txt ]; then
+            echo "ОШИБКА: проверенный список пуст — публикация отменена" >&2
+            exit 1
           fi
+          cp -f working_whitelist.txt ./repo-mh/mobile-whitelist-1.txt
 
           echo "# Last updated: $(TZ='Europe/Moscow' date +'%Y-%m-%d %H:%M:%S МСК')" >> ./repo-mh/mobile-whitelist-1.txt
 
