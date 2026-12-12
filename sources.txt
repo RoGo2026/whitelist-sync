@@ -1,20 +1,21 @@
-https://warp-gen.cyb-portal.org/CP-005
-https://warp-gen.cyb-portal.org/CP-006
-https://warp-gen.cyb-portal.org/CP-007
-https://warp-gen.cyb-portal.org/CP-008
-https://warp-gen.cyb-portal.org/CP-009
-https://warp-gen.cyb-portal.org/CP-012
-https://warp-gen.cyb-portal.org/CP-015
-https://warp-gen.cyb-portal.org/CP-016
-https://warp-gen.cyb-portal.org/CP-017
-https://warp-gen.cyb-portal.org/CP-018
-https://warp-gen.cyb-portal.org/CP-019
-https://warp-gen.cyb-portal.org/CP-022
-https://warp-gen.cyb-portal.org/CP-035
-https://warp-gen.cyb-portal.org/CP-038
-https://warp-gen.cyb-portal.org/CP-039
-https://warp-gen.cyb-portal.org/CP-040
-https://warp-gen.cyb-portal.org/CP-042
+# https://warp-gen.cyb-portal.org/CP-005
+# https://warp-gen.cyb-portal.org/CP-006
+# https://warp-gen.cyb-portal.org/CP-007
+# https://warp-gen.cyb-portal.org/CP-008
+# https://warp-gen.cyb-portal.org/CP-009
+# https://warp-gen.cyb-portal.org/CP-012
+# https://warp-gen.cyb-portal.org/CP-015
+# https://warp-gen.cyb-portal.org/CP-016
+# https://warp-gen.cyb-portal.org/CP-017
+# https://warp-gen.cyb-portal.org/CP-018
+# https://warp-gen.cyb-portal.org/CP-019
+# https://warp-gen.cyb-portal.org/CP-022
+# https://warp-gen.cyb-portal.org/CP-035
+# https://warp-gen.cyb-portal.org/CP-038
+# https://warp-gen.cyb-portal.org/CP-039
+# https://warp-gen.cyb-portal.org/CP-040
+# https://warp-gen.cyb-portal.org/CP-042
+https://raw.githack.com/indelingDanil/MyAppVPN-subs/output/vless.txt
 https://raw.githubusercontent.com/zieng2/wl/refs/heads/main/vless_universal.txt
 https://raw.githubusercontent.com/zieng2/wl/refs/heads/main/vless_lite.txt
 https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/refs/heads/main/WHITE-CIDR-RU-checked.txt
